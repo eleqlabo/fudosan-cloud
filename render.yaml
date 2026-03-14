@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fudosan-cloud-api
+    env: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: ELEQLABO_NOTIFY_EMAIL
+        sync: false

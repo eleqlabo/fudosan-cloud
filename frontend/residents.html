@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>居住者管理 - 不動産管理クラウド</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #f5f7fa; color: #222; }
+    nav { background: #1a3a5c; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 8px; flex-wrap: wrap; }
+    nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-right: 24px; }
+    nav a { color: #b0c4d8; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-size: .9rem; transition: background .2s, color .2s; }
+    nav a:hover, nav a.active { background: #2d6a4f; color: #fff; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h2 { color: #1a3a5c; font-size: 1.4rem; }
+    .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+    select.filter-select { padding: 8px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; }
+    .btn { padding: 9px 20px; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; font-weight: 600; cursor: pointer; border: none; transition: background .2s; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover { background: #2d6a4f; }
+    .btn-secondary { background: #e8eef4; color: #1a3a5c; }
+    .btn-secondary:hover { background: #cdd7e3; }
+    .btn-danger { background: #fdecea; color: #c0392b; }
+    .btn-danger:hover { background: #f5c6c6; }
+    .btn-sm { padding: 5px 12px; font-size: .8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    th { background: #f0f4f8; color: #1a3a5c; padding: 12px 14px; text-align: left; font-weight: 600; }
+    td { padding: 12px 14px; border-bottom: 1px solid #eee; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 32px 28px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    .modal h3 { color: #1a3a5c; margin-bottom: 20px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: .82rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .2s; }
+    input:focus, select:focus { border-color: #1a3a5c; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .detail-panel { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,.07); margin-top: 24px; display: none; }
+    .detail-panel.show { display: block; }
+    .resident-link { color: #1a3a5c; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .loading { color: #888; font-size: .9rem; text-align: center; padding: 20px; }
+    .inq-item { padding: 10px 12px; background: #f8fafc; border-radius: 6px; margin-bottom: 8px; font-size: .86rem; }
+    .inq-category { color: #2d6a4f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="brand">不動産管理</span>
+    <a href="dashboard.html">ダッシュボード</a>
+    <a href="properties.html">物件</a>
+    <a href="residents.html" class="active">居住者</a>
+    <a href="contracts.html">契約</a>
+    <a href="ai_reply.html">AI返信</a>
+    <a href="ev_request.html">EV申し込み</a>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2>居住者管理</h2>
+      <button class="btn btn-primary" onclick="openModal()">+ 新規登録</button>
+    </div>
+
+    <div class="toolbar">
+      <label style="font-size:.9rem;font-weight:600;color:#1a3a5c;">物件で絞り込み:</label>
+      <select class="filter-select" id="filterProperty" onchange="filterByProperty()">
+        <option value="">すべての物件</option>
+      </select>
+    </div>
+
+    <table id="resTable">
+      <thead>
+        <tr><th>氏名</th><th>物件</th><th>部屋番号</th><th>メール</th><th>電話</th><th>入居日</th><th>操作</th></tr>
+      </thead>
+      <tbody id="resBody"><tr><td colspan="7" class="loading">読み込み中...</td></tr></tbody>
+    </table>
+
+    <div class="detail-panel" id="detailPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="detailName" style="color:#1a3a5c;"></h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeDetail()">閉じる</button>
+      </div>
+      <div id="detailInfo" style="font-size:.9rem;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;"></div>
+      <h4 style="color:#1a3a5c;font-size:.95rem;margin-bottom:12px;">問い合わせ履歴</h4>
+      <div id="inquiryHistory"></div>
+    </div>
+  </div>
+
+  <!-- 新規登録モーダル -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">居住者を登録</h3>
+      <form id="resForm">
+        <input type="hidden" id="resId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>氏名 *</label>
+            <input type="text" id="fname" required />
+          </div>
+          <div class="form-group">
+            <label>部屋番号 *</label>
+            <input type="text" id="funit" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>物件</label>
+          <select id="fproperty"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>メール</label>
+            <input type="email" id="femail" />
+          </div>
+          <div class="form-group">
+            <label>電話番号</label>
+            <input type="tel" id="fphone" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>入居日</label>
+          <input type="date" id="fmove_in" />
+        </div>
+        <div class="form-group">
+          <label>備考</label>
+          <textarea id="fnotes" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+    let residents = [];
+    let properties = [];
+
+    async function loadAll() {
+      try {
+        const [resRes, propRes] = await Promise.all([
+          fetch(`${API_BASE}/residents`),
+          fetch(`${API_BASE}/properties`)
+        ]);
+        residents = await resRes.json();
+        properties = await propRes.json();
+        renderPropertyFilter();
+        renderTable(residents);
+      } catch (e) {
+        document.getElementById('resBody').innerHTML = `<tr><td colspan="7" style="color:#c0392b;text-align:center;">${e.message}</td></tr>`;
+      }
+    }
+
+    function renderPropertyFilter() {
+      const sel = document.getElementById('filterProperty');
+      sel.innerHTML = '<option value="">すべての物件</option>' +
+        properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    }
+
+    function filterByProperty() {
+      const pid = document.getElementById('filterProperty').value;
+      if (!pid) { renderTable(residents); return; }
+      renderTable(residents.filter(r => r.property_id === pid));
+    }
+
+    function getPropName(pid) {
+      const p = properties.find(x => x.id === pid);
+      return p ? p.name : '-';
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('resBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#888;text-align:center;">居住者が登録されていません</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td><span class="resident-link" onclick="showDetail('${r.id}')">${r.name}</span></td>
+          <td>${getPropName(r.property_id)}</td>
+          <td>${r.unit_number}</td>
+          <td>${r.email || '-'}</td>
+          <td>${r.phone || '-'}</td>
+          <td>${r.move_in_date || '-'}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" onclick="editResident('${r.id}')">編集</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteResident('${r.id}')">削除</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function showDetail(id) {
+      const r = residents.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('detailName').textContent = r.name + ' 様';
+      document.getElementById('detailInfo').innerHTML = `
+        <div><label style="font-size:.78rem;color:#666;">物件</label><p style="font-weight:500;">${getPropName(r.property_id)}</p></div>
+        <div><label style="font-size:.78rem;color:#666;">部屋番号</label><p style="font-weight:500;">${r.unit_number}</p></div>
+        <div><label style="font-size:.78rem;color:#666;">メール</label><p style="font-weight:500;">${r.email || '-'}</p></div>
+        <div><label style="font-size:.78rem;color:#666;">電話</label><p style="font-weight:500;">${r.phone || '-'}</p></div>
+        <div><label style="font-size:.78rem;color:#666;">入居日</label><p style="font-weight:500;">${r.move_in_date || '-'}</p></div>
+      `;
+      const panel = document.getElementById('detailPanel');
+      panel.classList.add('show');
+      // 問い合わせ履歴
+      const histEl = document.getElementById('inquiryHistory');
+      histEl.innerHTML = '<p style="color:#888;font-size:.85rem;">読み込み中...</p>';
+      try {
+        const res = await fetch(`${API_BASE}/ai-reply/inquiries`);
+        const inqs = await res.json();
+        const myInqs = inqs.filter(i => i.resident_id === id);
+        if (!myInqs.length) { histEl.innerHTML = '<p style="color:#888;font-size:.85rem;">問い合わせ履歴はありません</p>'; return; }
+        histEl.innerHTML = myInqs.map(i => `
+          <div class="inq-item">
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px;">
+              <span class="inq-category">${i.category || 'その他'}</span>
+              <span style="color:#888;font-size:.78rem;">${new Date(i.created_at).toLocaleDateString('ja-JP')}</span>
+            </div>
+            <p>${i.content}</p>
+          </div>`).join('');
+      } catch (e) {
+        histEl.innerHTML = '<p style="color:#c0392b;font-size:.85rem;">取得失敗</p>';
+      }
+      panel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeDetail() { document.getElementById('detailPanel').classList.remove('show'); }
+
+    function openModal() {
+      document.getElementById('modalTitle').textContent = '居住者を登録';
+      document.getElementById('resForm').reset();
+      document.getElementById('resId').value = '';
+      const sel = document.getElementById('fproperty');
+      sel.innerHTML = '<option value="">選択...</option>' + properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function editResident(id) {
+      const r = residents.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = '居住者を編集';
+      document.getElementById('resId').value = r.id;
+      document.getElementById('fname').value = r.name;
+      document.getElementById('funit').value = r.unit_number;
+      const sel = document.getElementById('fproperty');
+      sel.innerHTML = '<option value="">選択...</option>' + properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      sel.value = r.property_id || '';
+      document.getElementById('femail').value = r.email || '';
+      document.getElementById('fphone').value = r.phone || '';
+      document.getElementById('fmove_in').value = r.move_in_date || '';
+      document.getElementById('fnotes').value = r.notes || '';
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+    document.getElementById('resForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('resId').value;
+      const body = {
+        name: document.getElementById('fname').value,
+        unit_number: document.getElementById('funit').value,
+        property_id: document.getElementById('fproperty').value || null,
+        email: document.getElementById('femail').value || null,
+        phone: document.getElementById('fphone').value || null,
+        move_in_date: document.getElementById('fmove_in').value || null,
+        notes: document.getElementById('fnotes').value || null,
+      };
+      try {
+        const method = id ? 'PATCH' : 'POST';
+        const url = id ? `${API_BASE}/residents/${id}` : `${API_BASE}/residents`;
+        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        closeModal();
+        loadAll();
+      } catch (e) {
+        alert('保存エラー: ' + e.message);
+      }
+    });
+
+    async function deleteResident(id) {
+      if (!confirm('この居住者を削除しますか？')) return;
+      try {
+        const res = await fetch(`${API_BASE}/residents/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error(await res.text());
+        loadAll();
+      } catch (e) {
+        alert('削除エラー: ' + e.message);
+      }
+    }
+
+    document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+    loadAll();
+  </script>
+</body>
+</html>

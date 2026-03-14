@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI返信 - 不動産管理クラウド</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #f5f7fa; color: #222; }
+    nav { background: #1a3a5c; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 8px; flex-wrap: wrap; }
+    nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-right: 24px; }
+    nav a { color: #b0c4d8; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-size: .9rem; transition: background .2s, color .2s; }
+    nav a:hover, nav a.active { background: #2d6a4f; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #1a3a5c; font-size: 1.4rem; margin-bottom: 20px; }
+    .layout { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    .panel h3 { color: #1a3a5c; font-size: .95rem; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #e8eef4; }
+    .filter-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { padding: 5px 14px; border-radius: 16px; font-size: .82rem; font-weight: 600; cursor: pointer; border: 1.5px solid #ccc; background: #fff; color: #666; transition: all .2s; }
+    .tab.active { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
+    .inq-list { max-height: 480px; overflow-y: auto; }
+    .inq-item {
+      padding: 12px; border: 1.5px solid #eee; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .inq-item:hover { border-color: #1a3a5c; background: #f0f4f8; }
+    .inq-item.selected { border-color: #1a3a5c; background: #e8eef4; }
+    .inq-meta { font-size: .75rem; color: #888; margin-bottom: 4px; }
+    .inq-category { font-size: .75rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: #2d6a4f; color: #fff; margin-right: 6px; }
+    .inq-content { font-size: .85rem; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-pending { color: #e07b00; font-size: .75rem; font-weight: 700; }
+    .status-replied { color: #2d6a4f; font-size: .75rem; font-weight: 700; }
+    .btn { padding: 9px 20px; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; font-weight: 600; cursor: pointer; border: none; transition: background .2s; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover { background: #2d6a4f; }
+    .btn-green { background: #2d6a4f; color: #fff; }
+    .btn-green:hover { background: #1a3a5c; }
+    .btn-secondary { background: #e8eef4; color: #1a3a5c; }
+    .btn-secondary:hover { background: #cdd7e3; }
+    .btn-sm { padding: 6px 14px; font-size: .82rem; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .detail-empty { color: #888; text-align: center; padding: 40px 20px; font-size: .9rem; }
+    .detail-section { margin-bottom: 18px; }
+    .detail-label { font-size: .78rem; font-weight: 600; color: #666; margin-bottom: 4px; }
+    .detail-value { font-size: .9rem; color: #222; background: #f8fafc; padding: 10px 12px; border-radius: 6px; }
+    textarea.reply-area { width: 100%; padding: 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; resize: vertical; min-height: 120px; outline: none; }
+    textarea.reply-area:focus { border-color: #1a3a5c; }
+    .action-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #ccc; border-top-color: #1a3a5c; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-left: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .new-inq-form { margin-top: 20px; padding-top: 20px; border-top: 2px solid #e8eef4; }
+    .new-inq-form h3 { font-size: .95rem; color: #1a3a5c; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: .8rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 8px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .88rem; font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .2s; }
+    input:focus, select:focus, textarea:focus { border-color: #1a3a5c; }
+    .success-msg { background: #e8f5e9; color: #2d6a4f; padding: 10px 14px; border-radius: 6px; font-size: .88rem; margin-top: 10px; display: none; }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="brand">不動産管理</span>
+    <a href="dashboard.html">ダッシュボード</a>
+    <a href="properties.html">物件</a>
+    <a href="residents.html">居住者</a>
+    <a href="contracts.html">契約</a>
+    <a href="ai_reply.html" class="active">AI返信</a>
+    <a href="ev_request.html">EV申し込み</a>
+  </nav>
+
+  <div class="container">
+    <h2>AI返信管理</h2>
+    <div class="layout">
+      <!-- 左: 問い合わせ一覧 -->
+      <div>
+        <div class="panel">
+          <h3>問い合わせ一覧</h3>
+          <div class="filter-tabs">
+            <button class="tab active" onclick="setFilter('', this)">すべて</button>
+            <button class="tab" onclick="setFilter('pending', this)">未返信</button>
+            <button class="tab" onclick="setFilter('replied', this)">返信済</button>
+          </div>
+          <div class="inq-list" id="inqList"><p style="color:#888;font-size:.85rem;text-align:center;padding:20px;">読み込み中...</p></div>
+        </div>
+
+        <!-- 新規問い合わせ登録 -->
+        <div class="panel new-inq-form" style="margin-top:16px;">
+          <h3>新規問い合わせ登録</h3>
+          <form id="newInqForm">
+            <div class="form-group">
+              <label>物件</label>
+              <select id="newProp"></select>
+            </div>
+            <div class="form-group">
+              <label>居住者</label>
+              <select id="newRes"></select>
+            </div>
+            <div class="form-group">
+              <label>内容 *</label>
+              <textarea id="newContent" rows="3" required placeholder="問い合わせ内容を入力..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">登録する</button>
+            <div class="success-msg" id="newInqSuccess">問い合わせを登録しました</div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 右: 詳細・AI返信 -->
+      <div class="panel" id="detailPanel">
+        <div id="detailEmpty" class="detail-empty">
+          左のリストから問い合わせを選択してください
+        </div>
+        <div id="detailContent" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3 style="color:#1a3a5c;font-size:1rem;">問い合わせ詳細</h3>
+            <span id="detailStatus" class="status-pending"></span>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">物件 / 居住者</div>
+            <div class="detail-value" id="detailMeta"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">カテゴリ</div>
+            <div class="detail-value" id="detailCategory"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">問い合わせ内容</div>
+            <div class="detail-value" id="detailContent2" style="white-space:pre-wrap;"></div>
+          </div>
+          <div class="detail-section" id="aiReplySection">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div class="detail-label">返信案（編集可）</div>
+              <button class="btn btn-secondary btn-sm" id="generateBtn" onclick="generateReply()">
+                AI返信を生成
+              </button>
+            </div>
+            <textarea class="reply-area" id="replyArea" placeholder="「AI返信を生成」ボタンを押すと返信案が自動生成されます"></textarea>
+            <div class="action-row">
+              <button class="btn btn-green" id="confirmBtn" onclick="confirmReply()" disabled>返信を確定する</button>
+            </div>
+          </div>
+          <div class="detail-section" id="finalReplySection" style="display:none;">
+            <div class="detail-label">確定済み返信</div>
+            <div class="detail-value" id="finalReplyText" style="white-space:pre-wrap;color:#2d6a4f;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+    let inquiries = [];
+    let properties = [];
+    let residents = [];
+    let currentFilter = '';
+    let selectedInquiry = null;
+
+    async function loadAll() {
+      try {
+        const [inqRes, propRes, resRes] = await Promise.all([
+          fetch(`${API_BASE}/ai-reply/inquiries`),
+          fetch(`${API_BASE}/properties`),
+          fetch(`${API_BASE}/residents`)
+        ]);
+        inquiries = await inqRes.json();
+        properties = await propRes.json();
+        residents = await resRes.json();
+        renderList();
+        populateNewInqSelects();
+      } catch (e) {
+        document.getElementById('inqList').innerHTML = `<p style="color:#c0392b;font-size:.85rem;">${e.message}</p>`;
+      }
+    }
+
+    function setFilter(status, btn) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-tabs .tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+    }
+
+    function renderList() {
+      const el = document.getElementById('inqList');
+      const filtered = currentFilter ? inquiries.filter(i => i.status === currentFilter) : inquiries;
+      if (!filtered.length) {
+        el.innerHTML = '<p style="color:#888;font-size:.85rem;text-align:center;padding:20px;">問い合わせがありません</p>';
+        return;
+      }
+      el.innerHTML = filtered.map(i => {
+        const propName = i.properties ? i.properties.name : '';
+        const resName = i.residents ? i.residents.name : '';
+        const isSelected = selectedInquiry && selectedInquiry.id === i.id;
+        return `<div class="inq-item${isSelected ? ' selected' : ''}" onclick="selectInquiry('${i.id}')">
+          <div class="inq-meta">
+            ${i.category ? `<span class="inq-category">${i.category}</span>` : ''}
+            <span class="status-${i.status}">${i.status === 'pending' ? '未返信' : '返信済'}</span>
+            <span style="float:right;">${new Date(i.created_at).toLocaleDateString('ja-JP')}</span>
+          </div>
+          <div style="font-size:.8rem;color:#666;margin-bottom:4px;">${propName}${resName ? ' / ' + resName : ''}</div>
+          <div class="inq-content">${i.content}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function selectInquiry(id) {
+      selectedInquiry = inquiries.find(i => i.id === id);
+      if (!selectedInquiry) return;
+      renderList();
+      showDetail();
+    }
+
+    function showDetail() {
+      const i = selectedInquiry;
+      document.getElementById('detailEmpty').style.display = 'none';
+      document.getElementById('detailContent').style.display = 'block';
+      document.getElementById('detailStatus').textContent = i.status === 'pending' ? '未返信' : '返信済';
+      document.getElementById('detailStatus').className = `status-${i.status}`;
+      const propName = i.properties ? i.properties.name : '-';
+      const resName = i.residents ? i.residents.name : '-';
+      document.getElementById('detailMeta').textContent = `${propName} / ${resName}`;
+      document.getElementById('detailCategory').textContent = i.category || '未分類';
+      document.getElementById('detailContent2').textContent = i.content;
+      document.getElementById('replyArea').value = i.ai_reply || '';
+      document.getElementById('confirmBtn').disabled = !i.ai_reply;
+      if (i.final_reply) {
+        document.getElementById('finalReplySection').style.display = 'block';
+        document.getElementById('finalReplyText').textContent = i.final_reply;
+        document.getElementById('aiReplySection').style.display = 'none';
+      } else {
+        document.getElementById('finalReplySection').style.display = 'none';
+        document.getElementById('aiReplySection').style.display = 'block';
+      }
+    }
+
+    async function generateReply() {
+      if (!selectedInquiry) return;
+      const btn = document.getElementById('generateBtn');
+      const originalText = btn.textContent;
+      btn.innerHTML = 'AI生成中...<span class="loading-spinner"></span>';
+      btn.disabled = true;
+      try {
+        const body = {
+          inquiry_content: selectedInquiry.content,
+          property_id: selectedInquiry.property_id || null,
+          resident_id: selectedInquiry.resident_id || null,
+        };
+        const res = await fetch(`${API_BASE}/ai-reply/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        document.getElementById('replyArea').value = data.ai_reply;
+        document.getElementById('confirmBtn').disabled = false;
+        // カテゴリ更新
+        document.getElementById('detailCategory').textContent = data.category;
+        // DBに ai_reply と category を保存
+        await fetch(`${API_BASE}/ai-reply/inquiries`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            property_id: selectedInquiry.property_id,
+            resident_id: selectedInquiry.resident_id,
+            content: selectedInquiry.content,
+            category: data.category,
+          })
+        }).catch(() => {});
+      } catch (e) {
+        alert('AI生成エラー: ' + e.message);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    async function confirmReply() {
+      if (!selectedInquiry) return;
+      const finalReply = document.getElementById('replyArea').value.trim();
+      if (!finalReply) { alert('返信内容を入力してください'); return; }
+      try {
+        const res = await fetch(`${API_BASE}/ai-reply/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inquiry_id: selectedInquiry.id, final_reply: finalReply })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        alert('返信を確定しました');
+        await loadAll();
+        // 更新後に再選択
+        selectedInquiry = inquiries.find(i => i.id === selectedInquiry.id);
+        if (selectedInquiry) showDetail();
+      } catch (e) {
+        alert('確定エラー: ' + e.message);
+      }
+    }
+
+    function populateNewInqSelects() {
+      document.getElementById('newProp').innerHTML =
+        '<option value="">選択...</option>' + properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      document.getElementById('newRes').innerHTML =
+        '<option value="">選択...</option>' + residents.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+    }
+
+    document.getElementById('newInqForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const body = {
+        property_id: document.getElementById('newProp').value || null,
+        resident_id: document.getElementById('newRes').value || null,
+        content: document.getElementById('newContent').value,
+      };
+      try {
+        const res = await fetch(`${API_BASE}/ai-reply/inquiries`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        document.getElementById('newInqForm').reset();
+        const msg = document.getElementById('newInqSuccess');
+        msg.style.display = 'block';
+        setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        loadAll();
+      } catch (e) {
+        alert('登録エラー: ' + e.message);
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

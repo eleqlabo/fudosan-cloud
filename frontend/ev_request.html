@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV充電器申し込み - 不動産管理クラウド</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #f5f7fa; color: #222; }
+    nav { background: #1a3a5c; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 8px; flex-wrap: wrap; }
+    nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-right: 24px; }
+    nav a { color: #b0c4d8; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-size: .9rem; transition: background .2s, color .2s; }
+    nav a:hover, nav a.active { background: #2d6a4f; color: #fff; }
+    .container { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
+    h2 { color: #1a3a5c; font-size: 1.4rem; margin-bottom: 8px; }
+    .subtitle { color: #666; font-size: .9rem; margin-bottom: 28px; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: #fff; border-radius: 10px; padding: 28px 24px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    .card h3 { color: #1a3a5c; font-size: 1rem; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #e8eef4; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .82rem; font-weight: 500; color: #444; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .2s; }
+    input:focus, select:focus, textarea:focus { border-color: #2d6a4f; }
+    .btn { padding: 12px 28px; border-radius: 6px; font-size: .95rem; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; cursor: pointer; border: none; transition: background .2s; }
+    .btn-primary { background: #2d6a4f; color: #fff; width: 100%; }
+    .btn-primary:hover { background: #1a3a5c; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .success-card { display: none; background: #e8f5e9; border: 2px solid #2d6a4f; border-radius: 10px; padding: 32px 24px; text-align: center; }
+    .success-card.show { display: block; }
+    .success-card h3 { color: #2d6a4f; font-size: 1.2rem; margin-bottom: 12px; }
+    .success-card p { color: #444; font-size: .9rem; margin-bottom: 16px; }
+    .ev-info { background: linear-gradient(135deg, #2d6a4f, #1a3a5c); color: #fff; border-radius: 10px; padding: 24px; }
+    .ev-info h3 { color: #fff; font-size: 1rem; margin-bottom: 16px; }
+    .ev-feature { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .ev-feature-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
+    .ev-feature-text strong { display: block; font-size: .9rem; margin-bottom: 2px; }
+    .ev-feature-text span { font-size: .82rem; opacity: .85; }
+    .requests-section { margin-top: 28px; }
+    .requests-section h3 { color: #1a3a5c; font-size: 1rem; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    th { background: #f0f4f8; color: #1a3a5c; padding: 11px 14px; text-align: left; font-weight: 600; }
+    td { padding: 11px 14px; border-bottom: 1px solid #eee; }
+    tr:last-child td { border-bottom: none; }
+    .status-new { color: #e07b00; font-weight: 700; }
+    .status-in_progress { color: #1a3a5c; font-weight: 700; }
+    .status-completed { color: #2d6a4f; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="brand">不動産管理</span>
+    <a href="dashboard.html">ダッシュボード</a>
+    <a href="properties.html">物件</a>
+    <a href="residents.html">居住者</a>
+    <a href="contracts.html">契約</a>
+    <a href="ai_reply.html">AI返信</a>
+    <a href="ev_request.html" class="active">EV申し込み</a>
+  </nav>
+
+  <div class="container">
+    <h2>EV充電器 無料設置申し込み</h2>
+    <p class="subtitle">管理物件へのEV充電器設置をお申し込みいただけます。初期費用無料でご利用いただけます。</p>
+
+    <div class="layout">
+      <!-- 申し込みフォーム -->
+      <div>
+        <div class="card" id="formCard">
+          <h3>申し込みフォーム</h3>
+          <form id="evForm">
+            <div class="form-group">
+              <label>物件を選択 *</label>
+              <select id="fproperty" required>
+                <option value="">読み込み中...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>担当者名 *</label>
+              <input type="text" id="fcontact_name" placeholder="山田 太郎" required />
+            </div>
+            <div class="form-group">
+              <label>メールアドレス *</label>
+              <input type="email" id="fcontact_email" placeholder="example@email.com" required />
+            </div>
+            <div class="form-group">
+              <label>電話番号</label>
+              <input type="tel" id="fcontact_phone" placeholder="03-0000-0000" />
+            </div>
+            <div class="form-group">
+              <label>希望駐車台数</label>
+              <input type="number" id="fparking_count" min="1" placeholder="例: 10" />
+            </div>
+            <div class="form-group">
+              <label>備考・ご要望</label>
+              <textarea id="fnotes" rows="3" placeholder="特記事項があればご記入ください"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" id="submitBtn">申し込む（無料）</button>
+          </form>
+        </div>
+
+        <!-- 送信完了メッセージ -->
+        <div class="success-card" id="successCard">
+          <div style="font-size:2.5rem;margin-bottom:12px;">✅</div>
+          <h3>申し込みを受け付けました</h3>
+          <p>担当者よりご連絡差し上げます。<br />しばらくお待ちください。</p>
+          <button class="btn btn-primary" onclick="resetForm()" style="max-width:200px;margin:0 auto;">新規申し込み</button>
+        </div>
+      </div>
+
+      <!-- サービス紹介 -->
+      <div class="ev-info">
+        <h3>EV充電器設置サービスの特徴</h3>
+        <div class="ev-feature">
+          <div class="ev-feature-icon">⚡</div>
+          <div class="ev-feature-text">
+            <strong>初期費用 完全無料</strong>
+            <span>設置工事・機器費用はすべて弊社負担です</span>
+          </div>
+        </div>
+        <div class="ev-feature">
+          <div class="ev-feature-icon">🏢</div>
+          <div class="ev-feature-text">
+            <strong>物件価値の向上</strong>
+            <span>EV充電器設置で入居者満足度・競争力アップ</span>
+          </div>
+        </div>
+        <div class="ev-feature">
+          <div class="ev-feature-icon">🔧</div>
+          <div class="ev-feature-text">
+            <strong>保守・メンテナンス対応</strong>
+            <span>設置後の保守点検もお任せください</span>
+          </div>
+        </div>
+        <div class="ev-feature">
+          <div class="ev-feature-icon">📱</div>
+          <div class="ev-feature-text">
+            <strong>スマート管理対応</strong>
+            <span>スマートフォンアプリで充電状況を管理可能</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 申し込み一覧 -->
+    <div class="requests-section">
+      <h3>申し込み一覧</h3>
+      <table>
+        <thead>
+          <tr><th>物件</th><th>担当者</th><th>メール</th><th>駐車台数</th><th>ステータス</th><th>申し込み日</th><th>操作</th></tr>
+        </thead>
+        <tbody id="requestsBody"><tr><td colspan="7" style="color:#888;text-align:center;padding:20px;">読み込み中...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+
+    // URL パラメータから物件IDを取得
+    const urlParams = new URLSearchParams(window.location.search);
+    const preSelectedPropertyId = urlParams.get('property_id');
+
+    async function loadProperties() {
+      try {
+        const res = await fetch(`${API_BASE}/properties`);
+        const props = await res.json();
+        const sel = document.getElementById('fproperty');
+        sel.innerHTML = '<option value="">選択してください</option>' +
+          props.map(p => `<option value="${p.id}"${p.id === preSelectedPropertyId ? ' selected' : ''}>${p.name}</option>`).join('');
+      } catch (e) {
+        document.getElementById('fproperty').innerHTML = '<option value="">取得失敗</option>';
+      }
+    }
+
+    async function loadRequests() {
+      try {
+        const res = await fetch(`${API_BASE}/ev-requests`);
+        const data = await res.json();
+        const tbody = document.getElementById('requestsBody');
+        if (!data.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:#888;text-align:center;padding:20px;">申し込みがありません</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.map(r => {
+          const propName = r.properties ? r.properties.name : '-';
+          const statusLabel = { new: '新規', in_progress: '対応中', completed: '完了' }[r.status] || r.status;
+          return `<tr>
+            <td>${propName}</td>
+            <td>${r.contact_name || '-'}</td>
+            <td>${r.contact_email || '-'}</td>
+            <td>${r.parking_count != null ? r.parking_count + '台' : '-'}</td>
+            <td class="status-${r.status}">${statusLabel}</td>
+            <td>${new Date(r.created_at).toLocaleDateString('ja-JP')}</td>
+            <td>
+              <select onchange="updateStatus('${r.id}', this.value)" style="padding:4px 8px;font-size:.8rem;width:auto;">
+                <option value="new"${r.status==='new'?' selected':''}>新規</option>
+                <option value="in_progress"${r.status==='in_progress'?' selected':''}>対応中</option>
+                <option value="completed"${r.status==='completed'?' selected':''}>完了</option>
+              </select>
+            </td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        document.getElementById('requestsBody').innerHTML = `<tr><td colspan="7" style="color:#c0392b;text-align:center;">${e.message}</td></tr>`;
+      }
+    }
+
+    async function updateStatus(id, status) {
+      try {
+        const res = await fetch(`${API_BASE}/ev-requests/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        loadRequests();
+      } catch (e) {
+        alert('ステータス更新エラー: ' + e.message);
+      }
+    }
+
+    document.getElementById('evForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.textContent = '送信中...';
+      btn.disabled = true;
+      const body = {
+        property_id: document.getElementById('fproperty').value || null,
+        contact_name: document.getElementById('fcontact_name').value,
+        contact_email: document.getElementById('fcontact_email').value,
+        contact_phone: document.getElementById('fcontact_phone').value || null,
+        parking_count: document.getElementById('fparking_count').value ? parseInt(document.getElementById('fparking_count').value) : null,
+        notes: document.getElementById('fnotes').value || null,
+      };
+      try {
+        const res = await fetch(`${API_BASE}/ev-requests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        document.getElementById('formCard').style.display = 'none';
+        document.getElementById('successCard').classList.add('show');
+        loadRequests();
+      } catch (e) {
+        alert('申し込みエラー: ' + e.message);
+        btn.textContent = '申し込む（無料）';
+        btn.disabled = false;
+      }
+    });
+
+    function resetForm() {
+      document.getElementById('evForm').reset();
+      document.getElementById('formCard').style.display = 'block';
+      document.getElementById('successCard').classList.remove('show');
+      document.getElementById('submitBtn').textContent = '申し込む（無料）';
+      document.getElementById('submitBtn').disabled = false;
+    }
+
+    loadProperties();
+    loadRequests();
+  </script>
+</body>
+</html>

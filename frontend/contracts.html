@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>契約管理 - 不動産管理クラウド</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #f5f7fa; color: #222; }
+    nav { background: #1a3a5c; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 8px; flex-wrap: wrap; }
+    nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-right: 24px; }
+    nav a { color: #b0c4d8; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-size: .9rem; transition: background .2s, color .2s; }
+    nav a:hover, nav a.active { background: #2d6a4f; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 16px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h2 { color: #1a3a5c; font-size: 1.4rem; }
+    .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+    select.filter-select { padding: 8px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; }
+    .btn { padding: 9px 20px; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; font-weight: 600; cursor: pointer; border: none; transition: background .2s; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover { background: #2d6a4f; }
+    .btn-secondary { background: #e8eef4; color: #1a3a5c; }
+    .btn-secondary:hover { background: #cdd7e3; }
+    .btn-danger { background: #fdecea; color: #c0392b; }
+    .btn-danger:hover { background: #f5c6c6; }
+    .btn-sm { padding: 5px 12px; font-size: .8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    th { background: #f0f4f8; color: #1a3a5c; padding: 12px 14px; text-align: left; font-weight: 600; }
+    td { padding: 12px 14px; border-bottom: 1px solid #eee; }
+    tr:last-child td { border-bottom: none; }
+    tr.row-red td { background: #fdecea; }
+    tr.row-orange td { background: #fff3e0; }
+    .status-active { color: #2d6a4f; font-weight: 700; }
+    .status-expired { color: #888; }
+    .status-terminated { color: #c0392b; }
+    .legend { display: flex; gap: 16px; font-size: .8rem; margin-bottom: 12px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; }
+    .dot-red { background: #fdecea; border: 1px solid #c0392b; }
+    .dot-orange { background: #fff3e0; border: 1px solid #e07b00; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 32px 28px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    .modal h3 { color: #1a3a5c; margin-bottom: 20px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: .82rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .2s; }
+    input:focus, select:focus { border-color: #1a3a5c; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .loading { color: #888; font-size: .9rem; text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="brand">不動産管理</span>
+    <a href="dashboard.html">ダッシュボード</a>
+    <a href="properties.html">物件</a>
+    <a href="residents.html">居住者</a>
+    <a href="contracts.html" class="active">契約</a>
+    <a href="ai_reply.html">AI返信</a>
+    <a href="ev_request.html">EV申し込み</a>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2>契約管理</h2>
+      <button class="btn btn-primary" onclick="openModal()">+ 新規登録</button>
+    </div>
+
+    <div class="toolbar">
+      <label style="font-size:.9rem;font-weight:600;color:#1a3a5c;">ステータス:</label>
+      <select class="filter-select" id="filterStatus" onchange="filterContracts()">
+        <option value="">すべて</option>
+        <option value="active">有効 (active)</option>
+        <option value="expired">期限切れ (expired)</option>
+        <option value="terminated">解約済 (terminated)</option>
+      </select>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="dot dot-red"></div><span>30日以内に終了</span></div>
+      <div class="legend-item"><div class="dot dot-orange"></div><span>60日以内に終了</span></div>
+    </div>
+
+    <table id="contractTable">
+      <thead>
+        <tr><th>物件</th><th>居住者</th><th>開始日</th><th>終了日</th><th>月額賃料</th><th>敷金</th><th>礼金</th><th>ステータス</th><th>操作</th></tr>
+      </thead>
+      <tbody id="contractBody"><tr><td colspan="9" class="loading">読み込み中...</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- 登録/編集モーダル -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">契約を登録</h3>
+      <form id="contractForm">
+        <input type="hidden" id="contractId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>物件</label>
+            <select id="fproperty"></select>
+          </div>
+          <div class="form-group">
+            <label>居住者</label>
+            <select id="fresident"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>契約開始日 *</label>
+            <input type="date" id="fstart" required />
+          </div>
+          <div class="form-group">
+            <label>契約終了日 *</label>
+            <input type="date" id="fend" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>月額賃料（円）</label>
+            <input type="number" id="frent" min="0" />
+          </div>
+          <div class="form-group">
+            <label>敷金（円）</label>
+            <input type="number" id="fdeposit" min="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>礼金（円）</label>
+            <input type="number" id="fkey_money" min="0" />
+          </div>
+          <div class="form-group">
+            <label>ステータス</label>
+            <select id="fstatus">
+              <option value="active">active</option>
+              <option value="expired">expired</option>
+              <option value="terminated">terminated</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+    let contracts = [];
+    let properties = [];
+    let residents = [];
+
+    async function loadAll() {
+      try {
+        const [cRes, pRes, rRes] = await Promise.all([
+          fetch(`${API_BASE}/contracts`),
+          fetch(`${API_BASE}/properties`),
+          fetch(`${API_BASE}/residents`)
+        ]);
+        contracts = await cRes.json();
+        properties = await pRes.json();
+        residents = await rRes.json();
+        renderTable(contracts);
+      } catch (e) {
+        document.getElementById('contractBody').innerHTML = `<tr><td colspan="9" style="color:#c0392b;text-align:center;">${e.message}</td></tr>`;
+      }
+    }
+
+    function filterContracts() {
+      const status = document.getElementById('filterStatus').value;
+      renderTable(status ? contracts.filter(c => c.status === status) : contracts);
+    }
+
+    function getDaysUntil(endDate) {
+      const today = new Date();
+      const end = new Date(endDate);
+      return Math.ceil((end - today) / 86400000);
+    }
+
+    function getRowClass(c) {
+      if (c.status !== 'active') return '';
+      const days = getDaysUntil(c.end_date);
+      if (days <= 30) return 'row-red';
+      if (days <= 60) return 'row-orange';
+      return '';
+    }
+
+    function formatMoney(v) { return v != null ? v.toLocaleString('ja-JP') + '円' : '-'; }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('contractBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#888;text-align:center;">契約が登録されていません</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(c => {
+        const propName = c.properties ? c.properties.name : '-';
+        const resName = c.residents ? c.residents.name : '-';
+        const rowClass = getRowClass(c);
+        return `<tr class="${rowClass}">
+          <td>${propName}</td>
+          <td>${resName}</td>
+          <td>${c.start_date}</td>
+          <td>${c.end_date}</td>
+          <td>${formatMoney(c.rent)}</td>
+          <td>${formatMoney(c.deposit)}</td>
+          <td>${formatMoney(c.key_money)}</td>
+          <td class="status-${c.status}">${c.status}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" onclick="editContract('${c.id}')">編集</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteContract('${c.id}')">削除</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openModal() {
+      document.getElementById('modalTitle').textContent = '契約を登録';
+      document.getElementById('contractForm').reset();
+      document.getElementById('contractId').value = '';
+      populateSelects();
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function populateSelects(selectedPropId = '', selectedResId = '') {
+      document.getElementById('fproperty').innerHTML =
+        '<option value="">選択...</option>' + properties.map(p => `<option value="${p.id}"${p.id === selectedPropId ? ' selected' : ''}>${p.name}</option>`).join('');
+      document.getElementById('fresident').innerHTML =
+        '<option value="">選択...</option>' + residents.map(r => `<option value="${r.id}"${r.id === selectedResId ? ' selected' : ''}>${r.name}</option>`).join('');
+    }
+
+    function editContract(id) {
+      const c = contracts.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('modalTitle').textContent = '契約を編集';
+      document.getElementById('contractId').value = c.id;
+      populateSelects(c.property_id, c.resident_id);
+      document.getElementById('fstart').value = c.start_date;
+      document.getElementById('fend').value = c.end_date;
+      document.getElementById('frent').value = c.rent || '';
+      document.getElementById('fdeposit').value = c.deposit || '';
+      document.getElementById('fkey_money').value = c.key_money || '';
+      document.getElementById('fstatus').value = c.status || 'active';
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+    document.getElementById('contractForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('contractId').value;
+      const body = {
+        property_id: document.getElementById('fproperty').value || null,
+        resident_id: document.getElementById('fresident').value || null,
+        start_date: document.getElementById('fstart').value,
+        end_date: document.getElementById('fend').value,
+        rent: document.getElementById('frent').value ? parseInt(document.getElementById('frent').value) : null,
+        deposit: document.getElementById('fdeposit').value ? parseInt(document.getElementById('fdeposit').value) : null,
+        key_money: document.getElementById('fkey_money').value ? parseInt(document.getElementById('fkey_money').value) : null,
+        status: document.getElementById('fstatus').value,
+      };
+      try {
+        const method = id ? 'PATCH' : 'POST';
+        const url = id ? `${API_BASE}/contracts/${id}` : `${API_BASE}/contracts`;
+        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        closeModal();
+        loadAll();
+      } catch (e) {
+        alert('保存エラー: ' + e.message);
+      }
+    });
+
+    async function deleteContract(id) {
+      if (!confirm('この契約を削除しますか？')) return;
+      try {
+        const res = await fetch(`${API_BASE}/contracts/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error(await res.text());
+        loadAll();
+      } catch (e) {
+        alert('削除エラー: ' + e.message);
+      }
+    }
+
+    document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+    loadAll();
+  </script>
+</body>
+</html>

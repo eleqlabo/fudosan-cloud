@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物件管理 - 不動産管理クラウド</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #f5f7fa; color: #222; }
+    nav { background: #1a3a5c; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 8px; }
+    nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-right: 24px; }
+    nav a { color: #b0c4d8; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-size: 0.9rem; transition: background .2s, color .2s; }
+    nav a:hover, nav a.active { background: #2d6a4f; color: #fff; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h2 { color: #1a3a5c; font-size: 1.4rem; }
+    .btn { padding: 9px 20px; border-radius: 6px; font-size: 0.9rem; font-family: 'Noto Sans JP', sans-serif; font-weight: 600; cursor: pointer; border: none; transition: background .2s; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover { background: #2d6a4f; }
+    .btn-secondary { background: #e8eef4; color: #1a3a5c; }
+    .btn-secondary:hover { background: #cdd7e3; }
+    .btn-danger { background: #fdecea; color: #c0392b; }
+    .btn-danger:hover { background: #f5c6c6; }
+    .btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    th { background: #f0f4f8; color: #1a3a5c; padding: 12px 14px; text-align: left; font-weight: 600; }
+    td { padding: 12px 14px; border-bottom: 1px solid #eee; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .prop-link { color: #1a3a5c; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .ev-tag { background: #e8f5e9; color: #2d6a4f; padding: 2px 8px; border-radius: 10px; font-size: .75rem; font-weight: 700; }
+    .no-ev-tag { background: #f5f5f5; color: #888; padding: 2px 8px; border-radius: 10px; font-size: .75rem; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 32px 28px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    .modal h3 { color: #1a3a5c; margin-bottom: 20px; font-size: 1.1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: .82rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1.5px solid #ccc; border-radius: 6px; font-size: .9rem; font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .2s; }
+    input:focus, select:focus, textarea:focus { border-color: #1a3a5c; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .detail-panel { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,.07); margin-top: 24px; display: none; }
+    .detail-panel.show { display: block; }
+    .ev-banner { background: linear-gradient(90deg,#2d6a4f,#1a3a5c); color: #fff; border-radius: 8px; padding: 16px 20px; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .ev-banner p { font-weight: 600; font-size: .95rem; }
+    .ev-banner button { background: #fff; color: #2d6a4f; border: none; border-radius: 6px; padding: 8px 18px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+    .ev-banner button:hover { background: #e8f5e9; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; font-size: .9rem; }
+    .detail-item label { color: #666; font-size: .78rem; margin-bottom: 2px; }
+    .detail-item p { font-weight: 500; color: #222; }
+    .loading { color: #888; font-size: .9rem; text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="brand">不動産管理</span>
+    <a href="dashboard.html">ダッシュボード</a>
+    <a href="properties.html" class="active">物件</a>
+    <a href="residents.html">居住者</a>
+    <a href="contracts.html">契約</a>
+    <a href="ai_reply.html">AI返信</a>
+    <a href="ev_request.html">EV申し込み</a>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2>物件管理</h2>
+      <button class="btn btn-primary" onclick="openModal()">+ 新規登録</button>
+    </div>
+
+    <table id="propTable">
+      <thead>
+        <tr>
+          <th>物件名</th><th>住所</th><th>種別</th><th>総戸数</th><th>築年</th><th>オーナー</th><th>EV充電器</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="propBody"><tr><td colspan="8" class="loading">読み込み中...</td></tr></tbody>
+    </table>
+
+    <div class="detail-panel" id="detailPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="detailTitle" style="color:#1a3a5c;font-size:1.1rem;"></h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeDetail()">閉じる</button>
+      </div>
+      <div id="evBanner"></div>
+      <div class="detail-grid" id="detailGrid"></div>
+    </div>
+  </div>
+
+  <!-- 新規登録モーダル -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">物件を登録</h3>
+      <form id="propForm">
+        <input type="hidden" id="propId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>物件名 *</label>
+            <input type="text" id="fname" required />
+          </div>
+          <div class="form-group">
+            <label>住所 *</label>
+            <input type="text" id="faddress" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>種別</label>
+            <select id="ftype">
+              <option value="">選択...</option>
+              <option>マンション</option>
+              <option>アパート</option>
+              <option>一戸建て</option>
+              <option>商業ビル</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>総戸数</label>
+            <input type="number" id="ftotal_units" min="1" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>築年</label>
+            <input type="number" id="fbuilt_year" min="1900" max="2099" />
+          </div>
+          <div class="form-group">
+            <label>オーナー名</label>
+            <input type="text" id="fowner_name" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>オーナー連絡先</label>
+          <input type="text" id="fowner_contact" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>EV充電器</label>
+            <select id="fev_charger">
+              <option value="false">なし</option>
+              <option value="true">あり</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>EV申請済</label>
+            <select id="fev_requested">
+              <option value="false">未申請</option>
+              <option value="true">申請済</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>備考</label>
+          <textarea id="fnotes" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+    let properties = [];
+    let currentDetailId = null;
+
+    async function loadProperties() {
+      try {
+        const res = await fetch(`${API_BASE}/properties`);
+        if (!res.ok) throw new Error('Failed');
+        properties = await res.json();
+        renderTable();
+      } catch (e) {
+        document.getElementById('propBody').innerHTML = `<tr><td colspan="8" style="color:#c0392b;text-align:center;">読み込みエラー: ${e.message}</td></tr>`;
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('propBody');
+      if (!properties.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#888;text-align:center;">物件が登録されていません</td></tr>';
+        return;
+      }
+      tbody.innerHTML = properties.map(p => `
+        <tr>
+          <td><span class="prop-link" onclick="showDetail('${p.id}')">${p.name}</span></td>
+          <td>${p.address}</td>
+          <td>${p.type || '-'}</td>
+          <td>${p.total_units ?? '-'}</td>
+          <td>${p.built_year ?? '-'}</td>
+          <td>${p.owner_name || '-'}</td>
+          <td>${p.ev_charger ? '<span class="ev-tag">あり</span>' : '<span class="no-ev-tag">なし</span>'}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" onclick="editProperty('${p.id}')">編集</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProperty('${p.id}')">削除</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function showDetail(id) {
+      const p = properties.find(x => x.id === id);
+      if (!p) return;
+      currentDetailId = id;
+      document.getElementById('detailTitle').textContent = p.name;
+      document.getElementById('detailGrid').innerHTML = `
+        <div class="detail-item"><label>住所</label><p>${p.address}</p></div>
+        <div class="detail-item"><label>種別</label><p>${p.type || '-'}</p></div>
+        <div class="detail-item"><label>総戸数</label><p>${p.total_units ?? '-'}</p></div>
+        <div class="detail-item"><label>築年</label><p>${p.built_year ?? '-'}</p></div>
+        <div class="detail-item"><label>オーナー名</label><p>${p.owner_name || '-'}</p></div>
+        <div class="detail-item"><label>オーナー連絡先</label><p>${p.owner_contact || '-'}</p></div>
+        <div class="detail-item"><label>EV充電器</label><p>${p.ev_charger ? 'あり' : 'なし'}</p></div>
+        <div class="detail-item"><label>登録日</label><p>${new Date(p.created_at).toLocaleDateString('ja-JP')}</p></div>
+        ${p.notes ? `<div class="detail-item" style="grid-column:span 2"><label>備考</label><p>${p.notes}</p></div>` : ''}
+      `;
+      const banner = document.getElementById('evBanner');
+      if (!p.ev_charger) {
+        banner.innerHTML = `<div class="ev-banner">
+          <p>この物件にEV充電器を無料設置できます</p>
+          <button onclick="openEvRequest('${p.id}')">無料設置を申し込む</button>
+        </div>`;
+      } else {
+        banner.innerHTML = '';
+      }
+      document.getElementById('detailPanel').classList.add('show');
+      document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function openEvRequest(propertyId) {
+      window.location.href = `ev_request.html?property_id=${propertyId}`;
+    }
+
+    function closeDetail() {
+      document.getElementById('detailPanel').classList.remove('show');
+    }
+
+    function openModal() {
+      document.getElementById('modalTitle').textContent = '物件を登録';
+      document.getElementById('propForm').reset();
+      document.getElementById('propId').value = '';
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function editProperty(id) {
+      const p = properties.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modalTitle').textContent = '物件を編集';
+      document.getElementById('propId').value = p.id;
+      document.getElementById('fname').value = p.name;
+      document.getElementById('faddress').value = p.address;
+      document.getElementById('ftype').value = p.type || '';
+      document.getElementById('ftotal_units').value = p.total_units || '';
+      document.getElementById('fbuilt_year').value = p.built_year || '';
+      document.getElementById('fowner_name').value = p.owner_name || '';
+      document.getElementById('fowner_contact').value = p.owner_contact || '';
+      document.getElementById('fev_charger').value = String(p.ev_charger || false);
+      document.getElementById('fev_requested').value = String(p.ev_requested || false);
+      document.getElementById('fnotes').value = p.notes || '';
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('show');
+    }
+
+    document.getElementById('propForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('propId').value;
+      const body = {
+        name: document.getElementById('fname').value,
+        address: document.getElementById('faddress').value,
+        type: document.getElementById('ftype').value || null,
+        total_units: document.getElementById('ftotal_units').value ? parseInt(document.getElementById('ftotal_units').value) : null,
+        built_year: document.getElementById('fbuilt_year').value ? parseInt(document.getElementById('fbuilt_year').value) : null,
+        owner_name: document.getElementById('fowner_name').value || null,
+        owner_contact: document.getElementById('fowner_contact').value || null,
+        ev_charger: document.getElementById('fev_charger').value === 'true',
+        ev_requested: document.getElementById('fev_requested').value === 'true',
+        notes: document.getElementById('fnotes').value || null,
+      };
+      try {
+        const method = id ? 'PATCH' : 'POST';
+        const url = id ? `${API_BASE}/properties/${id}` : `${API_BASE}/properties`;
+        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        closeModal();
+        loadProperties();
+      } catch (e) {
+        alert('保存エラー: ' + e.message);
+      }
+    });
+
+    async function deleteProperty(id) {
+      if (!confirm('この物件を削除しますか？')) return;
+      try {
+        const res = await fetch(`${API_BASE}/properties/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error(await res.text());
+        loadProperties();
+      } catch (e) {
+        alert('削除エラー: ' + e.message);
+      }
+    }
+
+    document.getElementById('modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    loadProperties();
+  </script>
+</body>
+</html>
